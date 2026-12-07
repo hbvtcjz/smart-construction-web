@@ -85,4 +85,48 @@ class StatController
         }
         Response::json(['dates' => $dates, 'report' => $report, 'pass' => $pass]);
     }
+
+    /**
+     * 总览驾驶舱：7号楼基础档案 + 四阶闭环进度 + 设备在线率
+     * GET /api/stats/closed-loop
+     * 返回 data：{
+     *   project: {name, code, address, manager, floors, facade_type},
+     *   stage:   [{name, rate, desc}],   // 四阶闭环
+     *   device:  {total, online, rate}
+     * }
+     */
+    public function closedLoop(): void
+    {
+        $pdo = Database::pdo();
+
+        // 示范对象档案（project_id = 1：某小区7号楼）
+        $p = $pdo->query("SELECT * FROM project WHERE id = 1")->fetch();
+        $project = [
+            'name'        => $p['name'] ?? '某小区7号楼外墙脱落治理工程',
+            'code'        => $p['code'] ?? 'XM-2026-003',
+            'address'     => $p['address'] ?? '',
+            'manager'     => $p['manager'] ?? '',
+            'floors'      => (int)($p['floors'] ?? 33),
+            'facade_type' => $p['facade_type'] ?? '面砖外墙',
+        ];
+
+        // 四阶闭环进度：数智修复按八步工艺法完成比例计算
+        $stepTotal = (int)$pdo->query("SELECT COUNT(*) FROM repair_step WHERE project_id = 1")->fetchColumn();
+        $stepDone  = (int)$pdo->query("SELECT COUNT(*) FROM repair_step WHERE project_id = 1 AND finished = 1")->fetchColumn();
+        $repairRate = $stepTotal ? (int)round($stepDone / $stepTotal * 100) : 0;
+
+        $stage = [
+            ['name' => '精准采集', 'rate' => 100,        'desc' => '无人机定点采集 11 处疑似空鼓'],
+            ['name' => '智能诊断', 'rate' => 100,        'desc' => '6 处轻度 · 5 处较严重已判级'],
+            ['name' => '数智修复', 'rate' => $repairRate, 'desc' => $stepDone . '/' . $stepTotal . ' 步工艺法推进'],
+            ['name' => '智慧监测', 'rate' => 60,         'desc' => '24h 红外温度场预警运行中'],
+        ];
+
+        // 设备在线率（视频监控 + 传感设备，以 camera 表统计）
+        $total  = (int)$pdo->query("SELECT COUNT(*) FROM camera")->fetchColumn();
+        $online = (int)$pdo->query("SELECT COUNT(*) FROM camera WHERE status = 1")->fetchColumn();
+        $device = ['total' => $total, 'online' => $online, 'rate' => $total ? (int)round($online / $total * 100) : 0];
+
+        Response::json(['project' => $project, 'stage' => $stage, 'device' => $device]);
+    }
 }

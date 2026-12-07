@@ -1,34 +1,73 @@
 <?php
 /**
- * 施工画面模块页（独立模块，不显示侧边栏）
- * 多路视频画面：默认 2×2（4 画面），可切换 3×3（最多 9 画面）
- * 视频流地址 / 转流网关在「站点管理」配置：
- *   camera_streams：多行文本，每行「名称,地址」（名称可省略），最多 9 路
- *   stream_gateway：rtsp / rtmp 流经此前缀转换为 http-flv / hls 播放
- * 支持格式：m3u8(hls.js) / flv(flv.js) / mp4(原生 video) / MJPEG(img) / rtsp、rtmp(经网关转换)
+ * 施工画面 · 多路实时监控 + 作业前安全核验 + 八步工艺法打卡
+ * 支持填报无人机航线高度（底面 15.5m / 顶面 100m）与安全核验照片上传，
+ * 记录超边界 100mm 铲除、PWM 喷涂流量 / 智能配色参数及完工红外无损复检，
+ * 并一键生成竣工版《外墙修缮施工维修报告》。
  */
-$cameraStreams = SiteConfig::get('camera_streams', '');
-$streamGateway = SiteConfig::get('stream_gateway', '');
 ?>
-<div class="construction-wrap"
-     data-streams="<?= htmlspecialchars($cameraStreams, ENT_QUOTES) ?>"
-     data-gateway="<?= htmlspecialchars($streamGateway, ENT_QUOTES) ?>">
-  <!-- 顶部工具栏：标题 + 画面布局切换 -->
-  <div class="construction-toolbar">
-    <div class="construction-title"><i class="title-bar"></i>施工画面</div>
-    <div class="construction-tools">
-      <button class="detect-btn active" id="camGrid2Btn" title="2×2 四画面布局">2×2</button>
-      <button class="detect-btn" id="camGrid3Btn" title="3×3 九画面布局">3×3</button>
-      <span class="detect-ctrl-sep"></span>
-      <button class="detect-btn" id="camRefreshBtn" title="重新加载视频流">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
-        </svg>
-        <span>刷新</span>
-      </button>
+<div class="cl-construction">
+  <div class="cl-construction-toolbar">
+    <div class="cl-construction-title">
+      <i class="title-bar"></i>施工画面 · 多路实时监控与标准修复流程
+    </div>
+    <div class="cl-construction-actions">
+      <button class="cl-btn-primary" id="clConstructionPdf">📄 导出竣工《外墙修缮施工维修报告》</button>
     </div>
   </div>
 
-  <!-- 视频画面网格（JS 按站点管理配置的视频流渲染） -->
-  <div class="cam-grid grid-2" id="camGrid"></div>
+  <div class="cl-construction-main">
+    <div class="cl-left">
+      <div class="card cl-video">
+        <div class="card-title"><i class="title-bar"></i>多路实时监控画面</div>
+        <div class="card-body cl-video-grid">
+          <div class="cl-cam"><span class="cl-cam-tag">西立面 · 20 层作业面</span><span class="cl-cam-live">LIVE</span></div>
+          <div class="cl-cam"><span class="cl-cam-tag">无人机喷涂特写</span><span class="cl-cam-live">LIVE</span></div>
+          <div class="cl-cam"><span class="cl-cam-tag">爬壁机器人声学复核</span><span class="cl-cam-live">LIVE</span></div>
+          <div class="cl-cam"><span class="cl-cam-tag">安全员全景监管</span><span class="cl-cam-live">LIVE</span></div>
+        </div>
+      </div>
+
+      <div class="card cl-safety">
+        <div class="card-title"><i class="title-bar"></i>作业前安全核验</div>
+        <div class="card-body cl-safety-body">
+          <div class="cl-safety-row">
+            <label>无人机航线底面高度</label>
+            <input type="number" id="clBottom" placeholder="15.5" step="0.1"> <span>m</span>
+            <label>顶面高度</label>
+            <input type="number" id="clTop" placeholder="100" step="1"> <span>m</span>
+          </div>
+          <div class="cl-safety-photos">
+            <div class="cl-photo">
+              <label>无人机拼装照片
+                <input type="file" id="clDronePhoto" accept="image/*">
+              </label>
+              <img id="clDronePrev" class="cl-photo-prev" alt="无人机拼装预览">
+            </div>
+            <div class="cl-photo">
+              <label>五点式安全带穿戴照片
+                <input type="file" id="clHarnessPhoto" accept="image/*">
+              </label>
+              <img id="clHarnessPrev" class="cl-photo-prev" alt="安全带穿戴预览">
+            </div>
+          </div>
+          <div class="cl-safety-row">
+            <label>核验人</label>
+            <input type="text" id="clChecker" placeholder="如：张建国">
+            <button class="cl-btn-primary" id="clSafetySave">保存核验记录</button>
+          </div>
+          <div class="cl-safety-status" id="clSafetyStatus">尚未填写本次作业核验</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card cl-steps">
+      <div class="card-title"><i class="title-bar"></i>八步工艺法标准修复流程打卡</div>
+      <div class="card-body cl-steps-body" id="clSteps">
+        <div class="cl-loading">加载中…</div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<script src="/assets/js/jspdf.umd.min.js"></script>

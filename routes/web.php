@@ -16,6 +16,7 @@ return [
     'GET  /detect'        => [PageController::class, 'detect'],
     'GET  /issue-export'  => [PageController::class, 'issueExport'],
     'GET  /twin'          => [PageController::class, 'twin'],
+    'GET  /fusion'        => [PageController::class, 'fusion'],
     'GET  /construction'  => [PageController::class, 'construction'],
 
     // 用户中心 / 站点管理

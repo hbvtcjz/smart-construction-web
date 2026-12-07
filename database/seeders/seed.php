@@ -3,6 +3,7 @@
  * 种子数据 Seeder
  * 运行方式：php database/seeders/seed.php
  * 功能：向 zhgd 库写入演示数据（用户、项目、人员、工序、摄像头、报验、告警、消息）
+ *       + 老旧小区外墙脱落数智化治理闭环数据（空鼓病害/安全核验/八步工艺法/长效监测报警）
  * 说明：可重复执行（先清空各表再插入）
  *       roles / site_config 为增量写入（不覆盖用户已修改的配置与自定义角色）
  */
@@ -18,7 +19,7 @@ $pdo = new PDO(
 );
 
 // 清空表（按外键依赖顺序）
-foreach (['message', 'alarm', 'report', 'camera', 'process', 'worker', 'project', 'users'] as $t) {
+foreach (['monitor_alarm_log', 'repair_step', 'safety_check', 'hollow_disease', 'message', 'alarm', 'report', 'camera', 'process', 'worker', 'project', 'users'] as $t) {
     $pdo->exec("TRUNCATE TABLE `{$t}`");
 }
 
@@ -46,13 +47,13 @@ foreach ($siteDefaults as $c) {
 $pdo->prepare("INSERT INTO users (username, password, realname, phone, email, role_id, status) VALUES (?, ?, ?, ?, ?, ?, ?)")
     ->execute(['admin', password_hash('admin123', PASSWORD_DEFAULT), '系统管理员', '138****0000', 'admin@example.com', 1, 1]);
 
-/* ---------- 2. 项目（3 个） ---------- */
+/* ---------- 2. 项目（3 个；project_id=1 为示范对象「某小区7号楼」） ---------- */
 $projects = [
-    ['滨江花园渗漏治理工程', 'XM-2026-001', '滨江大道 128 号', '张建国'],
-    ['科创中心防水改造工程', 'XM-2026-002', '科创园区 3 号楼', '李志强'],
-    ['老旧小区外墙修复工程', 'XM-2026-003', '和平路老旧社区', '王海涛'],
+    ['某小区7号楼外墙脱落治理工程', 'XM-2026-003', '和平路7号楼（33层·面砖外墙）', '王海涛', 33, '面砖外墙'],
+    ['滨江花园渗漏治理工程', 'XM-2026-001', '滨江大道 128 号', '张建国', 18, '涂料外墙'],
+    ['科创中心防水改造工程', 'XM-2026-002', '科创园区 3 号楼', '李志强', 26, '玻璃幕墙'],
 ];
-$st = $pdo->prepare("INSERT INTO project (name, code, address, manager, status) VALUES (?, ?, ?, ?, 1)");
+$st = $pdo->prepare("INSERT INTO project (name, code, address, manager, status, floors, facade_type) VALUES (?, ?, ?, ?, 1, ?, ?)");
 foreach ($projects as $p) {
     $st->execute($p);
 }
@@ -230,8 +231,66 @@ foreach ($messages as $i => $m) {
     $st->execute([$m[0], $m[1], $m[2], $m[3], $time]);
 }
 
+/* ---------- 9. 空鼓病害统一数据源（11 处，西立面 20 层；6 轻度 + 5 较严重；1 号 1.28㎡） ---------- */
+$hollows = [
+    // [code, x, y, w, h, area, grade, source, suggestion]
+    ['1号', 0.38, 0.58, 0.12, 0.09, 1.28, '较严重', '声学检测', '较严重拆除复核'],
+    ['2号', 0.62, 0.57, 0.10, 0.07, 0.85, '较严重', '画面检测', '较严重拆除复核'],
+    ['3号', 0.16, 0.60, 0.08, 0.06, 0.62, '较严重', '画面检测', '较严重拆除复核'],
+    ['4号', 0.85, 0.56, 0.09, 0.06, 0.48, '较严重', '画面检测', '较严重拆除复核'],
+    ['5号', 0.50, 0.61, 0.07, 0.05, 0.39, '较严重', '画面检测', '较严重拆除复核'],
+    ['6号', 0.28, 0.55, 0.06, 0.05, 0.31, '轻度',   '画面检测', '轻度注浆'],
+    ['7号', 0.73, 0.59, 0.06, 0.04, 0.27, '轻度',   '画面检测', '轻度注浆'],
+    ['8号', 0.09, 0.57, 0.05, 0.04, 0.22, '轻度',   '画面检测', '轻度注浆'],
+    ['9号', 0.55, 0.63, 0.05, 0.04, 0.18, '轻度',   '画面检测', '轻度注浆'],
+    ['10号', 0.90, 0.58, 0.04, 0.03, 0.15, '轻度',  '画面检测', '轻度注浆'],
+    ['11号', 0.44, 0.53, 0.04, 0.03, 0.12, '轻度',  '画面检测', '轻度注浆'],
+];
+$st = $pdo->prepare("INSERT INTO hollow_disease
+    (project_id, code, facade, `floor`, x, y, w, h, area, grade, source, suggestion, status)
+    VALUES (1, ?, '西立面', 20, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+foreach ($hollows as $h) {
+    $st->execute($h);
+}
+
+/* ---------- 10. 作业前安全核验（无人机航高 15.5m~100m，五点式安全带核验） ---------- */
+$pdo->prepare("INSERT INTO safety_check
+    (project_id, drone_bottom_height, drone_top_height, drone_photo, harness_photo, checker, status)
+    VALUES (1, 15.50, 100.00, '', '', '郑安全', 1)")->execute();
+
+/* ---------- 11. 八步工艺法修复流程（示范已完工；超边界100mm铲除 / PWM流量 / 配色 / 完工红外复检） ---------- */
+$steps = [
+    ['基层清理',           1, 1, '',      '',          ''],
+    ['渗透结晶防水',       1, 0, '',      '',          ''],
+    ['交接缝密封胶',       1, 0, '',      '',          ''],
+    ['聚合物砂浆找平',     1, 0, '',      '',          ''],
+    ['挂耐碱玻纤网',       1, 0, '',      '',          ''],
+    ['外墙耐水腻子',       1, 0, '',      '',          ''],
+    ['抗碱封闭底漆',       1, 0, '',      '',          ''],
+    ['无人机面层喷涂',     0, 0, '38% 流量稳定', '米白 #E9E0D4', ''],
+];
+$st = $pdo->prepare("INSERT INTO repair_step
+    (project_id, step_no, step_name, finished, over_edge_scraped, pwm_flow, color_param, ir_conclusion, finished_at)
+    VALUES (1, ?, ?, ?, ?, ?, ?, ?, NOW())");
+foreach ($steps as $i => $s) {
+    $st->execute([$i + 1, $s[0], $s[1], $s[2], $s[3], $s[4], $s[5]]);
+}
+
+/* ---------- 12. 长效监测报警日志（历史 2 条已推送） ---------- */
+$alarmLogs = [
+    ['设备告警', '提示', '西立面20层红外探头自动校准完成', '西立面20层', 25.30],
+    ['温度异常', '一般', '西立面20层1号修复区温度场局部偏高 +2.3℃，建议持续关注', '西立面20层1号修复区', 28.60],
+];
+$st = $pdo->prepare("INSERT INTO monitor_alarm_log
+    (project_id, type, level, content, zone, temperature, push_status, created_at)
+    VALUES (1, ?, ?, ?, ?, ?, 1, ?)");
+foreach ($alarmLogs as $i => $a) {
+    $time = (clone $now)->modify('-' . (2 - $i) . ' hours')->format('Y-m-d H:i:s');
+    $st->execute([$a[0], $a[1], $a[2], $a[3], $a[4], $time]);
+}
+
 echo "种子数据写入完成：\n";
-foreach (['users', 'project', 'worker', 'process', 'camera', 'report', 'alarm', 'message'] as $t) {
+foreach (['users', 'project', 'worker', 'process', 'camera', 'report', 'alarm', 'message', 'hollow_disease', 'safety_check', 'repair_step', 'monitor_alarm_log'] as $t) {
     $n = $pdo->query("SELECT COUNT(*) FROM `{$t}`")->fetchColumn();
-    echo sprintf("  %-10s %d 行\n", $t, $n);
+    echo sprintf("  %-18s %d 行\n", $t, $n);
 }

@@ -55,4 +55,22 @@ return [
     'POST /api/site/config'           => [SiteController::class, 'save', 'site'],
     'POST /api/site/logo'             => [SiteController::class, 'uploadLogo', 'site'],
     'POST /api/site/twin-model'       => [SiteController::class, 'uploadTwinModel', 'site'],
+
+    // 总览驾驶舱：四阶闭环进度（7号楼档案 + 阶段 + 设备在线率）
+    'GET  /api/stats/closed-loop'     => [StatController::class, 'closedLoop', 'overview'],
+
+    // 画面检测 / 数字合模：空鼓病害数据源
+    'GET  /api/hollow/list'           => [HollowController::class, 'list', 'video'],
+    'GET  /api/hollow/detail'         => [HollowController::class, 'detail', 'video'],
+
+    // 长效监管：24h 温度场 + 报警日志 + 模拟渗水异常
+    'GET  /api/monitor/temperature'   => [HollowController::class, 'temperature', 'video'],
+    'GET  /api/monitor/alarm/log'     => [HollowController::class, 'alarmLog', 'video'],
+    'POST /api/monitor/alarm/trigger' => [HollowController::class, 'triggerAlarm', 'video'],
+
+    // 施工画面：作业前安全核验 + 八步工艺法
+    'GET  /api/safety-check/latest'   => [RepairController::class, 'safetyLatest', 'process'],
+    'POST /api/safety-check/save'     => [RepairController::class, 'safetySave', 'process'],
+    'GET  /api/repair-step/list'      => [RepairController::class, 'stepList', 'process'],
+    'POST /api/repair-step/save'      => [RepairController::class, 'stepSave', 'process'],
 ];

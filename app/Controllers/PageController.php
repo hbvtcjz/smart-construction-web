@@ -5,10 +5,10 @@
  */
 class PageController
 {
-    /** 总览页 */
+    /** 总览页（全域驾驶舱，全屏无侧边栏） */
     public function overview(): void
     {
-        View::render('overview', ['menuKey' => 'overview']);
+        View::render('overview', ['menuKey' => 'overview', 'hideSidebar' => true]);
     }
 
     /** 工序台账页（独立全屏表格） */
@@ -57,6 +57,12 @@ class PageController
     public function twin(): void
     {
         View::render('twin', ['menuKey' => 'twin', 'hideSidebar' => true]);
+    }
+
+    /** 数字合模（BIM 底座 + 多源病害空间融合，独立模块页，不显示侧边栏） */
+    public function fusion(): void
+    {
+        View::render('fusion', ['menuKey' => 'fusion', 'hideSidebar' => true]);
     }
 
     /** 施工画面（独立模块页，不显示侧边栏） */
